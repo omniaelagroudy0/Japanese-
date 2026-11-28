@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Japanese Tracker</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#1c1917">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<style>
+:root{--bg:#fbf8f2;--ink:#1c1917;--muted:#7a736b;--line:#e6dfd3;--card:#fff;--red:#c8453a;--blue:#3f6fa8;--green:#4f8a5b;--amber:#d09a3a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans JP",sans-serif}
+body{padding-bottom:84px;font-size:16px}
+header{background:var(--ink);color:#fff;padding:calc(env(safe-area-inset-top) + 14px) 16px 14px;display:flex;align-items:center;gap:12px}
+header .sun{width:34px;height:34px;border-radius:50%;background:var(--red);display:grid;place-items:center;font-weight:700}
+header h1{font-size:18px;margin:0;line-height:1.1}
+header small{opacity:.7;display:block;font-size:12px;margin-top:2px}
+main{max-width:640px;margin:0 auto;padding:14px}
+.view{display:none}.view.active{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.card h2{font-size:15px;margin:0 0 10px;letter-spacing:.2px}
+.muted{color:var(--muted);font-size:13px}
+.row{display:flex;gap:8px;align-items:center}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+label.f{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+input[type=number],input[type=date],input[type=text],textarea,select{width:100%;font-size:16px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font-family:inherit}
+textarea{min-height:64px;resize:vertical}
+.chips{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 11px;font-size:13px;color:var(--ink)}
+.chip:active{background:var(--line)}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+button{font-family:inherit}
+.btn{border:0;border-radius:10px;padding:11px 14px;font-size:15px;background:var(--ink);color:#fff}
+.btn.sec{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn.red{background:var(--red)}
+.btn.sm{padding:8px 11px;font-size:14px}
+.stat{background:var(--bg);border-radius:12px;padding:10px}
+.stat b{display:block;font-size:20px}
+.stat span{font-size:12px;color:var(--muted)}
+.bar{height:10px;background:var(--line);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--red);border-radius:99px}
+.goal{margin-bottom:14px}.goal .top{display:flex;justify-content:space-between;font-size:14px;margin-bottom:5px}
+.legend{display:flex;gap:12px;font-size:12px;color:var(--muted);margin:6px 0 0;flex-wrap:wrap}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.day{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
+.day:last-child{border-bottom:0}
+.pill{font-size:12px;background:var(--bg);border-radius:99px;padding:3px 8px;margin-left:4px;color:var(--muted)}
+.up{color:var(--green)}.down{color:var(--red)}
+nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{flex:1;border:0;background:none;padding:10px 4px 9px;font-size:11px;color:var(--muted)}
+nav button span{display:block;font-size:20px;line-height:1.2}
+nav button.active{color:var(--red);font-weight:600}
+.saved{font-size:13px;color:var(--green);opacity:0;transition:opacity .25s}.saved.show{opacity:1}
+.mat{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.mat:last-child{border-bottom:0}.mat .t{flex:1;font-size:15px}
+.mat select{width:auto;font-size:13px;padding:6px 8px}
+.mat.done .t{text-decoration:line-through;color:var(--muted)}
+.x{border:0;background:none;color:var(--muted);font-size:18px;padding:4px 8px}
+svg text{font-family:inherit}
+.lsn{border:1px solid var(--line);border-radius:12px;margin-bottom:8px;background:#fff;overflow:hidden}
+.lsn .hd{display:flex;align-items:center;gap:10px;padding:11px 12px}
+.lsn .num{width:34px;height:34px;border-radius:50%;background:var(--bg);display:grid;place-items:center;font-weight:700;font-size:14px;flex:none}
+.lsn .tt{flex:1;min-width:0}.lsn .tt b{display:block;font-size:15px}.lsn .tt span{font-size:12px;color:var(--muted)}
+.lsn .bd{padding:0 12px 12px;border-top:1px solid var(--line);display:none}
+.lsn.open .bd{display:block}
+.dot{width:12px;height:12px;border-radius:50%;flex:none;background:#d8d1c6}
+.dot.forgot{background:var(--red)}.dot.shaky{background:var(--amber)}.dot.solid{background:var(--green)}
+.lsn.due{border-color:var(--red)}
+.pts{margin:10px 0 6px;padding-left:18px;font-size:14px;line-height:1.5}
+.pts li{margin-bottom:3px}
+.task{display:flex;gap:10px;align-items:flex-start;padding:7px 0;font-size:14px}
+.task input{width:20px;height:20px;margin:0;flex:none}
+.rate{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.rate button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:10px 4px;font-size:13px}
+.rate .rf{border-color:var(--red);color:var(--red)}.rate .rs{border-color:var(--amber);color:#8a6414}.rate .rg{border-color:var(--green);color:var(--green)}
+.qrow{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.qrow:last-child{border-bottom:0}
+</style>
+</head>
+<body>
+<header>
+  <div class="sun">日</div>
+  <div><h1>Japanese Tracker</h1><small id="hdrSub"></small></div>
+</header>
+<main>
+
+<!-- LOG -->
+<section class="view active" id="v-log">
+  <div class="card">
+    <div class="row" style="margin-bottom:10px">
+      <button class="btn sec sm" id="prevDay">‹</button>
+      <input type="date" id="dateIn">
+      <button class="btn sec sm" id="nextDay">›</button>
+      <button class="btn sec sm" id="todayBtn">Today</button>
+    </div>
+    <div class="grid2">
+      <div><label class="f">🎧 Listening (min)</label><input type="number" inputmode="numeric" min="0" id="fL"><div class="chips" data-for="fL" data-add="10,30,60"></div></div>
+      <div><label class="f">📖 Reading (min)</label><input type="number" inputmode="numeric" min="0" id="fR"><div class="chips" data-for="fR" data-add="10,30,60"></div></div>
+      <div><label class="f">🗂 Anki time (min)</label><input type="number" inputmode="numeric" min="0" id="fA"><div class="chips" data-for="fA" data-add="10,20,30"></div></div>
+      <div><label class="f">✅ Cards learned</label><input type="number" inputmode="numeric" min="0" id="fCL"><div class="chips" data-for="fCL" data-add="5,10,20"></div></div>
+      <div><label class="f">➕ Cards created</label><input type="number" inputmode="numeric" min="0" id="fCC"><div class="chips" data-for="fCC" data-add="5,10,20"></div></div>
+    </div>
+    <label class="f" style="margin-top:12px">Comment</label>
+    <textarea id="fN" placeholder="What did you study today? (e.g. Minna no Nihongo ch. 7 review)"></textarea>
+    <div class="row" style="justify-content:space-between;margin-top:8px"><span class="muted" id="dayTotal"></span><span class="saved" id="savedMsg">Saved ✓</span></div>
+  </div>
+  <div class="grid3" style="margin-bottom:12px">
+    <div class="stat"><b id="sStreak">0</b><span>day streak</span></div>
+    <div class="stat"><b id="sWeek">0:00</b><span>last 7 days</span></div>
+    <div class="stat"><b id="sTotal">0:00</b><span>all time</span></div>
+  </div>
+  <div class="card"><h2>Recent days</h2><div id="recent"></div></div>
+</section>
+
+<!-- STATS -->
+<section class="view" id="v-stats">
+  <div class="card"><h2>Totals</h2><div class="grid2" id="totals"></div></div>
+  <div class="card"><h2>Averages per day</h2><div class="grid2" id="avgs"></div><div class="muted" style="margin-top:8px" id="daysInfo"></div></div>
+  <div class="card"><h2>Ratios</h2><div id="ratios"></div></div>
+  <div class="card">
+    <div class="row" style="justify-content:space-between;margin-bottom:6px"><h2 style="margin:0">Daily time</h2>
+      <div class="chips" style="margin:0" id="rangeChips"><button class="chip" data-r="14">14d</button><button class="chip on" data-r="30">30d</button><button class="chip" data-r="90">90d</button></div></div>
+    <div id="chartTime"></div>
+    <div class="legend"><span><i style="background:var(--blue)"></i>Listening</span><span><i style="background:var(--green)"></i>Reading</span><span><i style="background:var(--amber)"></i>Anki</span></div>
+  </div>
+  <div class="card"><h2>Anki cards per day</h2><div id="chartCards"></div>
+    <div class="legend"><span><i style="background:var(--red)"></i>Learned</span><span><i style="background:var(--muted)"></i>Created</span></div></div>
+  <div class="card"><h2>30-day comparison</h2><div id="monthly"></div></div>
+</section>
+
+<!-- GOALS -->
+<section class="view" id="v-goals">
+  <div class="card"><h2>Progress</h2><div id="goalBars"></div></div>
+  <div class="card"><h2>Settings</h2>
+    <label class="f">Japanese start date</label><input type="date" id="sStart">
+    <div class="grid2" style="margin-top:10px">
+      <div><label class="f">Listening goal (hours)</label><input type="number" inputmode="decimal" id="gL"></div>
+      <div><label class="f">Reading goal (hours)</label><input type="number" inputmode="decimal" id="gR"></div>
+      <div><label class="f">Anki time goal (hours)</label><input type="number" inputmode="decimal" id="gA"></div>
+      <div><label class="f">Anki cards goal</label><input type="number" inputmode="numeric" id="gC"></div>
+    </div>
+  </div>
+  <div class="card"><h2>Backup</h2>
+    <p class="muted" style="margin-top:0">Your data is saved on this phone only. Export a backup now and then — and use Import to restore it.</p>
+    <div class="row"><button class="btn" id="expBtn">⬇ Export</button><button class="btn sec" id="impBtn">⬆ Import</button></div>
+    <input type="file" id="impFile" accept=".json,application/json" style="display:none">
+  </div>
+</section>
+
+<!-- REVIEW -->
+<section class="view" id="v-review">
+  <div class="card"><h2>Minna no Nihongo I — full review (Lessons 1–25)</h2>
+    <div class="goal" style="margin-bottom:8px"><div class="top"><span>Reviewed at least once</span><b id="rvProg"></b></div><div class="bar"><i id="rvBar" style="width:0"></i></div></div>
+    <div class="muted" id="rvSolid"></div>
+  </div>
+  <div class="card"><h2>Today's queue</h2><div id="rvQueue"></div></div>
+  <div id="rvList"></div>
+  <p class="muted" style="padding:0 4px">Lesson topics are summarised in my own words from the usual Minna no Nihongo I order — check them against your own book. After each review, rate how it went: <b>Forgot</b> comes back tomorrow, <b>Shaky</b> in 3 days, <b>Solid</b> moves up the schedule (7 → 14 → 30 days).</p>
+</section>
+
+<!-- MATERIALS -->
+<section class="view" id="v-mats">
+  <div class="card"><h2>Immersion materials</h2>
+    <div class="chips" id="catChips" style="margin:0 0 10px"></div>
+    <div id="matList"></div>
+    <div class="row" style="margin-top:12px"><input type="text" id="newMat" placeholder="Add your own…"><button class="btn sm" id="addMat">Add</button></div>
+  </div>
+</section>
+
+</main>
+<nav id="nav">
+  <button data-v="log" class="active"><span>✏️</span>Log</button>
+  <button data-v="stats"><span>📊</span>Stats</button>
+  <button data-v="goals"><span>🎯</span>Goals</button>
+  <button data-v="review"><span>🔁</span>Review</button>
+  <button data-v="mats"><span>📚</span>Materials</button>
+</nav>
+
+<script>
+const KEY='jpTracker.v1';
+const CATS=['Tools / Resources','Grammar','Pronunciation','Anime','Dramas','Movies','YouTube','Podcasts','Audiobooks','Novels','Light Novels','Non-Fiction / Textbooks','Manga','News / Websites'];
+const SEED=[
+['Tools / Resources','Yomichan'],['Tools / Resources','jpdb.io'],['Tools / Resources','Animelon'],['Tools / Resources','青空文庫'],['Tools / Resources','Ttu Ebook Web Reader'],
+['Grammar',"Tae Kim's Grammar Guide"],['Grammar','Dictionary of Japanese Grammar'],['Grammar','日本人のための日本語文法入門'],
+['Pronunciation','Forvo'],['Pronunciation','OJAD'],['Pronunciation','Tofugu Japanese Pronunciation Guide'],
+['Anime','魔女の宅急便'],['Anime','ヒカルの碁'],['Anime','よつばと！'],['Anime','月刊少女野崎くん'],
+['Podcasts','ゆる言語ラジオ'],['Podcasts','4989 Utaco'],
+['YouTube','きまぐれクック'],['YouTube','Kevin\'s English Room'],
+['Novels','魔女の宅急便'],['Novels','こころ'],['Novels','キッチン'],
+['Manga','よつばと！'],['Manga','月刊少女野崎くん Vol 1'],
+['News / Websites','NHK WEB EASY'],['News / Websites','NHK News']
+];
+const LESSONS=[
+{n:1,t:'Introductions: A is B',p:['N1 は N2 です / じゃありません — A is / is not B','か questions, and も (also)','N1 の N2 (e.g. my teacher, Japan\'s…) and さん','Countries, jobs, ages, self-introduction (はじめまして)']},
+{n:2,t:'This / that: これ・それ・あれ',p:['これ / それ / あれ and この / その / あの + noun','そうです / そうじゃありません answers','Question A か、B か (choice questions)','N1 の N2 for belonging, contents or kind','Everyday things, giving gifts: どうぞ / ありがとう']},
+{n:3,t:'Places and where things are',p:['ここ / そこ / あそこ / こちら… (place words)','N1 は N2 (place) です — where something is','どこ / どちら (where, which way)','N1 の N2 for country / company of a product, and prices (いくら)']},
+{n:4,t:'Time and daily routine',p:['Telling time: 〜時 〜分, 今 〜です','V ます / ません / ました / ませんでした (polite present & past)','N (time) に V — at a time','N1 から N2 まで — from…to…, and N1 と N2','Sentence-ending ね']},
+{n:5,t:'Going, coming, returning',p:['N (place) へ 行きます / 来ます / 帰ります','どこ[へ]も 行きません — not going anywhere','N (vehicle) で — by train, bus, on foot (歩いて)','N (person) と V — with someone','いつ, dates and days of the week, sentence-ending よ']},
+{n:6,t:'Objects and invitations',p:['N を V — direct object marker','N を します — do an activity','V ませんか — inviting; V ましょう — let\'s…','N (place) で V — where an action happens','何を / 何と 何 — asking about objects']},
+{n:7,t:'Tools, giving and receiving',p:['N (tool / means) で V — by / with','N (person) に あげます / もらいます / 教えます…','もう V ました / まだです — already / not yet','Word / sentence は 〜語で 何ですか — say it in another language']},
+{n:8,t:'Adjectives',p:['い-adjectives and な-adjectives, positive and negative','N は Adj です / Adj + N','とても / あまり — very / not very','N1 は どうですか / どんな N2 ですか','が (but), そして, どれ — which one']},
+{n:9,t:'Likes, abilities, reasons',p:['N が あります / わかります','N が 好き / 嫌い / 上手 / 下手 です','どんな N — what kind','よく / だいたい / たくさん / 少し / 全然','S1 から、S2 — because; どうして — why']},
+{n:10,t:'Existence: あります / います',p:['N が あります (things) / います (people, animals)','N1 (place) に N2 が あります / います','N1 は N2 (place) に あります / います','Position words: 上・下・前・後ろ・中・隣・間…','N1 や N2 — such as…']},
+{n:11,t:'Counting and quantity',p:['Number + counter: ひとつ, 〜人, 〜枚, 〜台, 〜冊…','Quantity placed before the verb','Period + に + 〜回 — times per period','Quantity だけ / のみ; how long (どのくらい)','Family words and how long something takes']},
+{n:12,t:'Past tense and comparison',p:['Past tense of nouns, な-adj and い-adj sentences','N1 は N2 より Adj です — A is more… than B','N1 と N2 と どちらが Adj ですか','N1 [の中] で 何 / どこ / だれ が 一番 Adj ですか','Festivals, weather and seasons']},
+{n:13,t:'Wants and purposes',p:['N が ほしいです — I want N','V-ます stem + たいです — I want to V','N (place) へ N / V-stem に 行きます — go to do something','何か / どこか — something / somewhere','Ordering food and drinks']},
+{n:14,t:'て-form I: requests and now',p:['Verb groups I, II, III and how to make the て-form','V てください — please do','V ています — is doing (in progress)','V ましょうか — shall I…? (offering)','Giving directions and asking for help']},
+{n:15,t:'Permission and states',p:['V てもいいです — you may','V てはいけません — you must not','V ています for ongoing states: 住んでいます, 知っています, 持っています, 働いています','Family, jobs and personal information']},
+{n:16,t:'Connecting with て-form',p:['V1 て、V2 て… — listing actions in order','い-adj くて / な-adj で / N で — connecting descriptions','V1 てから、V2 — after doing','N1 は N2 が Adj — describing a part or feature','どうやって / どの — how / which; using machines (ATM)']},
+{n:17,t:'ない-form',p:['How to make the ない-form for all three groups','V ないでください — please don\'t','V なければなりません — must do','V なくてもいいです — don\'t have to','Health and symptoms; N (object) は …']},
+{n:18,t:'Dictionary form and abilities',p:['Dictionary form of verbs','N / V (dict.) ことが できます — can do','私の趣味は N / V (dict.) ことです — my hobby is…','V1 (dict.) まえに、V2 — before doing','なかなか, ぜひ — hobbies and skills']},
+{n:19,t:'た-form: experiences and changes',p:['How to make the た-form','V たことが あります — have done before','V たり、V たり します — do things like A and B','い-adj → く / な-adj, N → に + なります — become','Describing experiences']},
+{n:20,t:'Plain (casual) style',p:['Plain forms of verbs, adjectives and nouns','Polite vs. plain style — who you use each with','Dropping か, です and particles in casual speech','Casual questions and answers with friends']},
+{n:21,t:'Opinions and quoting',p:['Plain form + と思います — I think that…','Plain form + と言います — says that…','Plain form + でしょう? — right? / isn\'t it?','N (place) で N (event) が あります — an event takes place','N でも V — suggesting; V ない form + ないと…']},
+{n:22,t:'Describing nouns with clauses',p:['Plain-form clause + noun (relative clauses)','Example: 私が昨日買った本 — the book I bought yesterday','Clause + noun to say who, where, when or what','Clothes and what people wear']},
+{n:23,t:'When and if (natural result)',p:['V (dict.) / V ない / Adj + とき、〜 — when…','V (dict.) / V ない + と、〜 — whenever / if A then B happens','N が V — subject marker inside clauses','Describing how to use machines, directions on routes']},
+{n:24,t:'Giving and receiving actions',p:['くれます — someone gives to me / us','V て あげます — do a favour for someone','V て もらいます — have someone do a favour for me','V て くれます — someone does a favour for me','Gifts, help and thanks between people']},
+{n:25,t:'Conditions: たら and ても',p:['Plain past + ら、〜 — if / when / once…','V て + も、〜 — even if…','もし / いくら — if / no matter how much','Plans, wishes and conditions about the future']}
+];
+const INT=[1,3,7,14,30];
+let S=load();
+function load(){
+  try{const r=JSON.parse(localStorage.getItem(KEY));if(r&&r.days)return fix(r);}catch(e){}
+  return fix({});
+}
+function fix(r){
+  r.settings=Object.assign({start:'2026-11-18',goals:{listen:100,read:30,ankiTime:50,cards:1000}},r.settings||{});
+  r.settings.goals=Object.assign({listen:100,read:30,ankiTime:50,cards:1000},r.settings.goals||{});
+  r.days=r.days||{};
+  r.review=r.review||{};
+  if(!Array.isArray(r.mats)){r.mats=SEED.map((m,i)=>({id:'s'+i,cat:m[0],title:m[1],status:'todo'}));}
+  return r;
+}
+let saveT;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+function flashSaved(){const el=document.getElementById('savedMsg');el.classList.add('show');clearTimeout(saveT);saveT=setTimeout(()=>el.classList.remove('show'),1100);}
+
+/* ---------- helpers ---------- */
+const $=id=>document.getElementById(id);
+function ymd(d){const z=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate());}
+function parse(s){const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d);}
+function addDays(s,n){const d=parse(s);d.setDate(d.getDate()+n);return ymd(d);}
+function diffDays(a,b){return Math.round((parse(b)-parse(a))/86400000);}
+function today(){return ymd(new Date());}
+function hm(min){min=Math.round(min||0);const h=Math.floor(min/60),m=min%60;return h+':'+String(m).padStart(2,'0');}
+function num(v){const n=parseFloat(v);return isFinite(n)&&n>0?n:0;}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function pct(a,b){return b>0?Math.round(a/b*100)+'%':'—';}
+function fmtDate(s){return parse(s).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});}
+function dayVals(k){const d=S.days[k]||{};return {l:num(d.l),r:num(d.r),a:num(d.a),cl:num(d.cl),cc:num(d.cc),n:d.n||''};}
+function dayTotal(k){const v=dayVals(k);return v.l+v.r+v.a;}
+function hasData(k){const v=dayVals(k);return v.l+v.r+v.a+v.cl+v.cc>0||!!v.n;}
+function sumAll(){const t={l:0,r:0,a:0,cl:0,cc:0};for(const k in S.days){const v=dayVals(k);t.l+=v.l;t.r+=v.r;t.a+=v.a;t.cl+=v.cl;t.cc+=v.cc;}return t;}
+function daysStudying(){const n=diffDays(S.settings.start,today())+1;return Math.max(n,1);}
+function streak(){let k=today();if(dayTotal(k)===0)k=addDays(k,-1);let n=0;while(dayTotal(k)>0){n++;k=addDays(k,-1);}return n;}
+function rangeSum(from,to){let t=0,k=from;while(k<=to){t+=dayTotal(k);k=addDays(k,1);}return t;}
+
+/* ---------- navigation ---------- */
+let cur=today(),rangeDays=30,matCat=CATS[0];
+$('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;show(b.dataset.v);});
+function show(v){
+  document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id==='v-'+v));
+  document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('active',x.dataset.v===v));
+  window.scrollTo(0,0);renderAll();
+}
+
+/* ---------- log ---------- */
+const FIELDS={fL:'l',fR:'r',fA:'a',fCL:'cl',fCC:'cc'};
+function fillForm(){
+  $('dateIn').value=cur;
+  const v=dayVals(cur);
+  $('fL').value=v.l||'';$('fR').value=v.r||'';$('fA').value=v.a||'';$('fCL').value=v.cl||'';$('fCC').value=v.cc||'';$('fN').value=v.n;
+  updDayTotal();
+}
+function updDayTotal(){const v=dayVals(cur);$('dayTotal').textContent='Total: '+hm(v.l+v.r+v.a)+'  (immersion '+hm(v.l+v.r)+')';}
+function writeForm(){
+  const d={l:num($('fL').value),r:num($('fR').value),a:num($('fA').value),cl:num($('fCL').value),cc:num($('fCC').value),n:$('fN').value.trim()};
+  if(d.l+d.r+d.a+d.cl+d.cc===0&&!d.n)delete S.days[cur];else S.days[cur]=d;
+  save();flashSaved();updDayTotal();renderLogExtras();
+}
+Object.keys(FIELDS).concat('fN').forEach(id=>$(id).addEventListener('input',writeForm));
+document.querySelectorAll('.chips[data-for]').forEach(c=>{
+  c.dataset.add.split(',').forEach(n=>{const b=document.createElement('button');b.className='chip';b.textContent='+'+n;b.onclick=()=>{const f=$(c.dataset.for);f.value=(num(f.value)+Number(n));writeForm();};c.appendChild(b);});
+  const z=document.createElement('button');z.className='chip';z.textContent='0';z.onclick=()=>{$(c.dataset.for).value='';writeForm();};c.appendChild(z);
+});
+$('dateIn').addEventListener('change',e=>{if(e.target.value){cur=e.target.value;fillForm();}});
+$('prevDay').onclick=()=>{cur=addDays(cur,-1);fillForm();};
+$('nextDay').onclick=()=>{cur=addDays(cur,1);fillForm();};
+$('todayBtn').onclick=()=>{cur=today();fillForm();};
+function renderLogExtras(){
+  $('sStreak').textContent=streak();
+  $('sWeek').textContent=hm(rangeSum(addDays(today(),-6),today()));
+  const t=sumAll();$('sTotal').textContent=hm(t.l+t.r+t.a);
+  let h='';
+  for(let i=0;i<14;i++){
+    const k=addDays(today(),-i),v=dayVals(k);
+    const tot=v.l+v.r+v.a;
+    h+=`<div class="day" data-k="${k}"><div>${esc(fmtDate(k))}${k===today()?' <span class="pill">today</span>':''}</div><div>${tot?hm(tot):'<span class="muted">—</span>'}${v.cl?`<span class="pill">${v.cl} cards</span>`:''}</div></div>`;
+  }
+  $('recent').innerHTML=h;
+  $('recent').querySelectorAll('.day').forEach(d=>d.onclick=()=>{cur=d.dataset.k;fillForm();window.scrollTo(0,0);});
+}
+
+/* ---------- stats ---------- */
+function statBox(label,val){return `<div class="stat"><b>${val}</b><span>${label}</span></div>`;}
+function renderStats(){
+  const t=sumAll(),n=daysStudying(),imm=t.l+t.r;
+  $('totals').innerHTML=statBox('Listening',hm(t.l))+statBox('Reading',hm(t.r))+statBox('Immersion',hm(imm))+statBox('Anki time',hm(t.a))+statBox('Immersion + Anki',hm(imm+t.a))+statBox('Cards learned / created',t.cl+' / '+t.cc);
+  $('avgs').innerHTML=statBox('Listening',hm(t.l/n))+statBox('Reading',hm(t.r/n))+statBox('Immersion',hm(imm/n))+statBox('Anki',hm(t.a/n))+statBox('Immersion + Anki',hm((imm+t.a)/n))+statBox('Cards learned',(t.cl/n).toFixed(1));
+  $('daysInfo').textContent='Days studying: '+n+' (since '+fmtDate(S.settings.start)+')';
+  const all=imm+t.a;
+  $('ratios').innerHTML=[['Listening % (of immersion)',pct(t.l,imm),imm?t.l/imm:0],['Reading % (of immersion)',pct(t.r,imm),imm?t.r/imm:0],['Immersion % (of total)',pct(imm,all),all?imm/all:0],['Anki % (of total)',pct(t.a,all),all?t.a/all:0]]
+    .map(r=>`<div class="goal"><div class="top"><span>${r[0]}</span><b>${r[1]}</b></div><div class="bar"><i style="width:${Math.round(r[2]*100)}%"></i></div></div>`).join('');
+  drawTime();drawCards();drawMonthly();
+}
+function stackedChart(rows,colors,fmt){
+  const W=340,H=170,pl=30,pb=22,pt=8,pr=4,cw=W-pl-pr,ch=H-pb-pt;
+  const max=Math.max(1,...rows.map(r=>r.v.reduce((a,b)=>a+b,0)));
+  const nice=(()=>{const p=Math.pow(10,Math.floor(Math.log10(max)));const m=max/p;return (m<=1?1:m<=2?2:m<=5?5:10)*p;})();
+  const bw=cw/rows.length;
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img">`;
+  for(let i=0;i<=2;i++){const y=pt+ch-ch*i/2;s+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="#e6dfd3"/><text x="${pl-4}" y="${y+4}" font-size="9" text-anchor="end" fill="#7a736b">${fmt(nice*i/2)}</text>`;}
+  rows.forEach((r,i)=>{
+    let y=pt+ch;const x=pl+i*bw+bw*0.15,w=bw*0.7;
+    r.v.forEach((val,j)=>{const h=val/nice*ch;if(h>0){y-=h;s+=`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="${colors[j]}" rx="1.5"/>`;}});
+    const step=rows.length>40?15:rows.length>20?5:rows.length>10?2:1;
+    if(i%step===0||i===rows.length-1)s+=`<text x="${(x+w/2).toFixed(1)}" y="${H-6}" font-size="9" text-anchor="middle" fill="#7a736b">${r.l}</text>`;
+  });
+  return s+'</svg>';
+}
+function lastDays(n){const a=[];for(let i=n-1;i>=0;i--)a.push(addDays(today(),-i));return a;}
+function drawTime(){
+  const rows=lastDays(rangeDays).map(k=>{const v=dayVals(k);return {l:parse(k).getDate(),v:[v.l,v.r,v.a]};});
+  $('chartTime').innerHTML=stackedChart(rows,['#3f6fa8','#4f8a5b','#d09a3a'],x=>hm(x));
+}
+function drawCards(){
+  const rows=lastDays(rangeDays).map(k=>{const v=dayVals(k);return {l:parse(k).getDate(),v:[v.cl,v.cc]};});
+  $('chartCards').innerHTML=stackedChart(rows,['#c8453a','#a39b90'],x=>Math.round(x));
+}
+$('rangeChips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;rangeDays=+b.dataset.r;document.querySelectorAll('#rangeChips .chip').forEach(c=>c.classList.toggle('on',c===b));drawTime();drawCards();});
+function drawMonthly(){
+  const start=S.settings.start,n=diffDays(start,today());
+  if(n<0){$('monthly').innerHTML='<div class="muted">Your start date is in the future.</div>';return;}
+  const blocks=Math.floor(n/30)+1;let prev=null,h='';
+  const out=[];
+  for(let i=0;i<blocks;i++){
+    const a=addDays(start,i*30),b=addDays(start,i*30+29),end=b>today()?today():b;
+    const span=diffDays(a,end)+1;let l=0,r=0,ak=0;
+    for(let k=a;k<=end;k=addDays(k,1)){const v=dayVals(k);l+=v.l;r+=v.r;ak+=v.a;}
+    out.push({i,a,b,span,l,r,a_:ak,tot:l+r+ak});
+  }
+  out.reverse().forEach(o=>{
+    const p=out.find(x=>x.i===o.i-1);let ch='';
+    if(p){const d=o.tot-p.tot;ch=`<span class="${d>=0?'up':'down'}">${d>=0?'▲ +':'▼ −'}${hm(Math.abs(d))}</span>`;}
+    h+=`<div class="day" style="display:block"><div class="row" style="justify-content:space-between"><b>Days ${o.i*30+1}–${o.i*30+30}</b><span class="muted">${esc(fmtDate(o.a))}</span></div>
+      <div class="row" style="justify-content:space-between;margin-top:4px"><span>Total ${hm(o.tot)} · avg ${hm(o.tot/o.span)}/day</span>${ch}</div>
+      <div class="muted">Listening ${hm(o.l)} · Reading ${hm(o.r)} · Anki ${hm(o.a_)}${o.span<30?' · in progress ('+o.span+'/30 days)':''}</div></div>`;
+  });
+  $('monthly').innerHTML=h;
+}
+
+/* ---------- goals ---------- */
+function goalRow(label,cur,goal,fmt,avgPerDay){
+  const p=goal>0?Math.min(1,cur/goal):0;
+  let eta='';
+  if(goal>0){
+    if(cur>=goal)eta='Goal reached 🎉';
+    else if(avgPerDay>0){const days=Math.ceil((goal-cur)/avgPerDay);eta='At your average pace: '+fmtDate(addDays(today(),days))+' (in '+days+' days)';}
+    else eta='Log some study time to see an estimate';
+  }
+  return `<div class="goal"><div class="top"><span>${label}</span><b>${fmt(cur)} / ${fmt(goal)}</b></div><div class="bar"><i style="width:${(p*100).toFixed(1)}%"></i></div><div class="muted" style="margin-top:4px">${Math.round(p*100)}% · ${eta}</div></div>`;
+}
+function renderGoals(){
+  const t=sumAll(),n=daysStudying(),g=S.settings.goals,H=x=>hm(x);
+  $('goalBars').innerHTML=
+    goalRow('🎧 Listening',t.l,g.listen*60,H,t.l/n)+
+    goalRow('📖 Reading',t.r,g.read*60,H,t.r/n)+
+    goalRow('🗂 Anki time',t.a,g.ankiTime*60,H,t.a/n)+
+    goalRow('✅ Anki cards learned',t.cl,g.cards,x=>Math.round(x),t.cl/n);
+  $('sStart').value=S.settings.start;$('gL').value=g.listen;$('gR').value=g.read;$('gA').value=g.ankiTime;$('gC').value=g.cards;
+}
+function readSettings(){
+  if($('sStart').value)S.settings.start=$('sStart').value;
+  const g=S.settings.goals;g.listen=num($('gL').value);g.read=num($('gR').value);g.ankiTime=num($('gA').value);g.cards=num($('gC').value);
+  save();updHeader();
+  // refresh only the bars so inputs keep focus
+  const t=sumAll(),n=daysStudying(),H=x=>hm(x);
+  $('goalBars').innerHTML=goalRow('🎧 Listening',t.l,g.listen*60,H,t.l/n)+goalRow('📖 Reading',t.r,g.read*60,H,t.r/n)+goalRow('🗂 Anki time',t.a,g.ankiTime*60,H,t.a/n)+goalRow('✅ Anki cards learned',t.cl,g.cards,x=>Math.round(x),t.cl/n);
+}
+['sStart','gL','gR','gA','gC'].forEach(id=>$(id).addEventListener('input',readSettings));
+
+/* ---------- backup ---------- */
+function native(){return !!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());}
+$('expBtn').onclick=async()=>{
+  const json=JSON.stringify(S,null,2),name='japanese-tracker-backup-'+today()+'.json';
+  if(native()){
+    try{const P=window.Capacitor.Plugins;const r=await P.Filesystem.writeFile({path:name,data:json,directory:'CACHE',encoding:'utf8'});await P.Share.share({title:'Japanese Tracker backup',dialogTitle:'Save or send backup',url:r.uri});}
+    catch(e){if(!String(e&&e.message||e).toLowerCase().includes('cancel'))alert('Export failed: '+(e&&e.message||e));}
+    return;
+  }
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([json],{type:'application/json'}));a.download=name;a.click();
+};
+$('impBtn').onclick=()=>$('impFile').click();
+$('impFile').addEventListener('change',e=>{
+  const f=e.target.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{
+    try{
+      const d=JSON.parse(r.result);if(!d||typeof d.days!=='object')throw new Error('Not a Japanese Tracker backup');
+      if(!confirm('Replace ALL current data with this backup ('+Object.keys(d.days).length+' days)?'))return;
+      S=fix(d);save();fillForm();renderAll();alert('Backup restored ✓');
+    }catch(err){alert('Import failed: '+err.message);}
+    e.target.value='';
+  };
+  r.readAsText(f);
+});
+
+/* ---------- review (Minna no Nihongo I) ---------- */
+const TASKS=[['v','Vocabulary — say the meaning and reading from memory'],['g','Grammar — write 2 sentences for each pattern'],['l','Listening — play the dialogue, then shadow it aloud'],['w','Exercises — redo a few workbook questions']];
+let openL=null;
+function rv(n){return S.review[n]=S.review[n]||{box:0,last:'',due:'',rate:'',tasks:{}};}
+function lessonState(n){const r=S.review[n];if(!r||!r.last)return 'new';return r.rate||'new';}
+function isDue(n){const r=S.review[n];return !!(r&&r.last&&r.due&&r.due<=today());}
+function rateLesson(n,rate){
+  const r=rv(n);
+  if(rate==='forgot')r.box=1;else if(rate==='shaky')r.box=Math.max(1,r.box||1);else r.box=Math.min(5,Math.max(3,(r.box||0)+1));
+  r.rate=rate;r.last=today();r.due=addDays(today(),rate==='forgot'?1:rate==='shaky'?3:INT[r.box-1]);r.tasks={};
+  save();openL=null;renderReview();
+}
+function nextNew(){for(const L of LESSONS){const r=S.review[L.n];if(!r||!r.last)return L.n;}return null;}
+function renderReview(){
+  const done=LESSONS.filter(L=>lessonState(L.n)!=='new').length,solid=LESSONS.filter(L=>lessonState(L.n)==='solid').length;
+  $('rvProg').textContent=done+' / '+LESSONS.length;$('rvBar').style.width=(done/LESSONS.length*100)+'%';
+  $('rvSolid').textContent=solid+' lessons solid · '+LESSONS.filter(L=>lessonState(L.n)==='shaky').length+' shaky · '+LESSONS.filter(L=>lessonState(L.n)==='forgot').length+' forgotten';
+  const due=LESSONS.filter(L=>isDue(L.n)).sort((a,b)=>S.review[a.n].due<S.review[b.n].due?-1:1);
+  const nn=nextNew();let q='';
+  due.forEach(L=>{q+=`<div class="qrow" data-open="${L.n}"><span>🔁 Lesson ${L.n} — ${esc(L.t)}</span><span class="pill">due</span></div>`;});
+  if(nn){const L=LESSONS[nn-1];q+=`<div class="qrow" data-open="${nn}"><span>🆕 Next: Lesson ${nn} — ${esc(L.t)}</span><span class="pill">start</span></div>`;}
+  if(!q)q='<div class="muted">Nothing due today. Come back tomorrow! 🎉</div>';
+  $('rvQueue').innerHTML=q;
+  $('rvList').innerHTML=LESSONS.map(L=>{
+    const r=S.review[L.n]||{},st=lessonState(L.n),d=isDue(L.n);
+    const sub=r.last?('Last: '+fmtDate(r.last)+' · next: '+(r.due<=today()?'today':fmtDate(r.due))):'Not reviewed yet';
+    const tk=r.tasks||{};
+    return `<div class="lsn ${openL===L.n?'open':''} ${d?'due':''}" data-n="${L.n}">
+      <div class="hd" data-tog="${L.n}"><div class="num">${L.n}</div><div class="tt"><b>${esc(L.t)}</b><span>${esc(sub)}</span></div><div class="dot ${st}"></div></div>
+      <div class="bd"><ul class="pts">${L.p.map(x=>'<li>'+esc(x)+'</li>').join('')}</ul>
+        ${TASKS.map(t=>`<label class="task"><input type="checkbox" data-task="${L.n}|${t[0]}" ${tk[t[0]]?'checked':''}><span>${esc(t[1])}</span></label>`).join('')}
+        <div class="muted" style="margin-top:6px">How did this lesson feel?</div>
+        <div class="rate"><button class="rf" data-rate="${L.n}|forgot">Forgot</button><button class="rs" data-rate="${L.n}|shaky">Shaky</button><button class="rg" data-rate="${L.n}|solid">Solid</button></div>
+      </div></div>`;
+  }).join('');
+}
+$('v-review').addEventListener('click',e=>{
+  const o=e.target.closest('[data-open]');if(o){openL=+o.dataset.open;renderReview();const el=document.querySelector('.lsn[data-n="'+openL+'"]');if(el)el.scrollIntoView({block:'start'});return;}
+  const t=e.target.closest('[data-tog]');if(t){const n=+t.dataset.tog;openL=openL===n?null:n;renderReview();return;}
+  const rt=e.target.closest('[data-rate]');if(rt){const [n,r]=rt.dataset.rate.split('|');rateLesson(+n,r);return;}
+});
+$('v-review').addEventListener('change',e=>{
+  const c=e.target.dataset.task;if(!c)return;const [n,k]=c.split('|');rv(+n).tasks[k]=e.target.checked;save();
+});
+
+/* ---------- materials ---------- */
+function renderMats(){
+  $('catChips').innerHTML=CATS.map(c=>`<button class="chip ${c===matCat?'on':''}" data-c="${esc(c)}">${esc(c)}</button>`).join('');
+  const items=S.mats.filter(m=>m.cat===matCat);
+  $('matList').innerHTML=items.length?items.map(m=>`<div class="mat ${m.status==='done'?'done':''}" data-id="${m.id}"><div class="t">${esc(m.title)}</div>
+    <select data-s="${m.id}"><option value="todo" ${m.status==='todo'?'selected':''}>To do</option><option value="doing" ${m.status==='doing'?'selected':''}>In progress</option><option value="done" ${m.status==='done'?'selected':''}>Done</option></select>
+    <button class="x" data-del="${m.id}" aria-label="Delete">✕</button></div>`).join(''):'<div class="muted">Nothing here yet — add something you want to use.</div>';
+}
+$('catChips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;matCat=b.dataset.c;renderMats();});
+$('matList').addEventListener('change',e=>{const s=e.target.dataset.s;if(!s)return;const m=S.mats.find(x=>x.id===s);m.status=e.target.value;save();renderMats();});
+$('matList').addEventListener('click',e=>{const d=e.target.dataset.del;if(!d)return;S.mats=S.mats.filter(x=>x.id!==d);save();renderMats();});
+$('addMat').onclick=()=>{const v=$('newMat').value.trim();if(!v)return;S.mats.push({id:'u'+Date.now(),cat:matCat,title:v,status:'todo'});$('newMat').value='';save();renderMats();};
+$('newMat').addEventListener('keydown',e=>{if(e.key==='Enter')$('addMat').click();});
+
+/* ---------- render ---------- */
+function updHeader(){const n=diffDays(S.settings.start,today())+1;$('hdrSub').textContent=n>=1?'Day '+n+' · since '+fmtDate(S.settings.start):'Starts '+fmtDate(S.settings.start);}
+function renderAll(){
+  updHeader();renderLogExtras();
+  if($('v-stats').classList.contains('active'))renderStats();
+  if($('v-goals').classList.contains('active'))renderGoals();
+  if($('v-review').classList.contains('active'))renderReview();
+  if($('v-mats').classList.contains('active'))renderMats();
+}
+fillForm();renderAll();
+
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}
+</script>
+</body>
+</html>

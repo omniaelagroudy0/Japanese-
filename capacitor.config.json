@@ -1,0 +1,6 @@
+{
+  "appId": "com.omnia.jptracker",
+  "appName": "Japanese Tracker",
+  "webDir": "www",
+  "server": { "androidScheme": "https" }
+}
